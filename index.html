@@ -472,15 +472,18 @@
   async function sbFetch(path, options = {}) {
     const { url, key } = getCfg();
     if (!url || !key) throw new Error('Не указаны URL или ключ Supabase');
+    const headers = {
+      'apikey': key,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation',
+      ...(options.headers || {})
+    };
+    if (key.startsWith('eyJ')) {
+      headers['Authorization'] = `Bearer ${key}`;
+    }
     const res = await fetch(`${url}/rest/v1/${path}`, {
       ...options,
-      headers: {
-        'apikey': key,
-        'Authorization': `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-        ...(options.headers || {})
-      }
+      headers
     });
     if (!res.ok) {
       const errText = await res.text();
@@ -488,9 +491,7 @@
     }
     const text = await res.text();
     return text ? JSON.parse(text) : [];
-  }
-
-  async function loadAll() {
+  } {
     const { url, key } = getCfg();
     if (!url || !key) {
       setStatus(false, 'Нужно указать URL в кабинете');
