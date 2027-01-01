@@ -127,4 +127,619 @@
       border-radius: 10px;
       font-size: 13px;
       display: none;
-      word-break
+      word-break: break-word;
+    }
+    .msg.ok { display: block; background: var(--ok-bg); color: var(--ok); }
+    .msg.err { display: block; background: var(--err-bg); color: var(--err); }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .tab.active {
+      background: var(--burgundy);
+      color: #fff;
+      border-color: var(--burgundy);
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: #f9f4ee;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat .lbl { font-size: 12px; color: var(--muted); }
+    .stat .val { font-size: 20px; font-weight: 600; color: var(--burgundy); margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 500; background: #faf6f1; }
+    .hidden { display: none !important; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 16, 18, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 22px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+    .modal h3 { color: var(--burgundy); margin-bottom: 10px; font-size: 18px; }
+    .row-actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track { height: 10px; background: #efe6dc; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--burgundy); border-radius: 999px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>LAVROVA</h1>
+      <p>Учёт смен и финансов студии</p>
+    </div>
+    <div class="hdr-right">
+      <span id="cloudStatus" class="status">Облако не подключено</span>
+      <button id="adminBtn" class="btn-outline btn-sm">Вход для руководителя</button>
+    </div>
+  </header>
+
+  <!-- ФОРМА ДЛЯ МАСТЕРОВ -->
+  <section id="staffView" class="card">
+    <h2>Отчёт за смену</h2>
+    <form id="shiftForm">
+      <div class="grid">
+        <div>
+          <label for="sDate">Дата</label>
+          <input type="date" id="sDate" required />
+        </div>
+        <div>
+          <label for="sMaster">Мастер</label>
+          <select id="sMaster" required>
+            <option value="Мария">Мария</option>
+            <option value="Евгения">Евгения</option>
+            <option value="Алёна">Алёна</option>
+          </select>
+        </div>
+        <div>
+          <label for="sClient">Клиент (имя)</label>
+          <input type="text" id="sClient" placeholder="Например: Анна" required />
+        </div>
+        <div>
+          <label for="sType">Тип визита</label>
+          <select id="sType" required>
+            <option value="Первичный">Первичный (40%)</option>
+            <option value="Вторичный">Вторичный (50%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="sService">Услуга / длительность</label>
+          <input type="text" id="sService" placeholder="Массаж тела 60 мин" required />
+        </div>
+        <div>
+          <label for="sAmount">Сумма, ₽</label>
+          <input type="number" id="sAmount" min="0" step="1" placeholder="3500" required />
+        </div>
+        <div>
+          <label for="sPay">Способ оплаты</label>
+          <select id="sPay" required>
+            <option value="Перевод">Перевод</option>
+            <option value="Наличные">Наличные</option>
+            <option value="Карта">Карта</option>
+            <option value="Сертификат">Сертификат</option>
+          </select>
+        </div>
+        <div class="full">
+          <label for="sNote">Комментарий (необязательно)</label>
+          <input type="text" id="sNote" placeholder="Чаевые, доп. масло, особенности..." />
+        </div>
+      </div>
+      <div style="margin-top: 16px;">
+        <button type="submit" class="btn-primary">Отправить отчёт</button>
+      </div>
+      <div id="shiftMsg" class="msg"></div>
+    </form>
+  </section>
+
+  <!-- КАБИНЕТ РУКОВОДИТЕЛЯ -->
+  <section id="adminView" class="hidden">
+    <div class="tabs">
+      <button class="tab active" data-tab="summary">Итоги и выплаты</button>
+      <button class="tab" data-tab="incomes">Доходы</button>
+      <button class="tab" data-tab="expenses">Расходы</button>
+      <button class="tab" data-tab="charts">Графики</button>
+      <button class="tab" data-tab="cloud">Подключение облака</button>
+    </div>
+
+    <!-- ИТОГИ И ВЫПЛАТЫ -->
+    <div id="tab-summary" class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0;">Итоги и выплаты</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="month" id="filterMonth" style="width:auto;" />
+          <button id="refreshBtn" class="btn-outline btn-sm">Обновить</button>
+        </div>
+      </div>
+      <div class="stats" id="kpiStats"></div>
+      <h2 style="font-size:15px; margin-top:10px;">Начисления мастерам (40% первичный / 50% вторичный)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Мастер</th>
+              <th>Визитов</th>
+              <th>Первичных</th>
+              <th>Вторичных</th>
+              <th>Выручка</th>
+              <th>К выплате</th>
+            </tr>
+          </thead>
+          <tbody id="payoutBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ДОХОДЫ -->
+    <div id="tab-incomes" class="card hidden">
+      <h2>Все записи смен (доходы)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Мастер</th>
+              <th>Клиент</th>
+              <th>Тип</th>
+              <th>Услуга</th>
+              <th>Оплата</th>
+              <th>Сумма</th>
+              <th>Выплата</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="incomesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- РАСХОДЫ -->
+    <div id="tab-expenses" class="card hidden">
+      <h2>Добавить расход</h2>
+      <form id="expForm" style="margin-bottom:20px;">
+        <div class="grid">
+          <div>
+            <label for="eDate">Дата</label>
+            <input type="date" id="eDate" required />
+          </div>
+          <div>
+            <label for="eCat">Категория</label>
+            <select id="eCat" required>
+              <option value="Аренда и КУ">Аренда и КУ</option>
+              <option value="Расходники">Расходники</option>
+              <option value="Команда">Команда</option>
+              <option value="Маркетинг">Маркетинг</option>
+              <option value="Печать">Печать</option>
+              <option value="Налог">Налог</option>
+              <option value="Другое">Другое</option>
+            </select>
+          </div>
+          <div>
+            <label for="eAmount">Сумма, ₽</label>
+            <input type="number" id="eAmount" min="0" step="1" required />
+          </div>
+          <div class="full">
+            <label for="eNote">Описание</label>
+            <input type="text" id="eNote" placeholder="Например: масла, полотенца, реклама" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="submit" class="btn-primary">Сохранить расход</button>
+        </div>
+        <div id="expMsg" class="msg"></div>
+      </form>
+
+      <h2>История расходов</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Категория</th>
+              <th>Описание</th>
+              <th>Сумма</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="expensesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ГРАФИКИ -->
+    <div id="tab-charts" class="card hidden">
+      <h2>Расходы по категориям</h2>
+      <div id="chartExpenses"></div>
+      <h2 style="margin-top:20px;">Выручка по мастерам</h2>
+      <div id="chartMasters"></div>
+    </div>
+
+    <!-- ПОДКЛЮЧЕНИЕ ОБЛАКА -->
+    <div id="tab-cloud" class="card hidden">
+      <h2>Подключение облака (Supabase)</h2>
+      <form id="cfgForm">
+        <div class="grid">
+          <div class="full">
+            <label for="cfgUrl">Supabase URL (из раздела Data API)</label>
+            <input type="url" id="cfgUrl" placeholder="https://xxxxxxxx.supabase.co" required />
+          </div>
+          <div class="full">
+            <label for="cfgKey">Supabase Publishable key</label>
+            <input type="text" id="cfgKey" placeholder="sb_publishable_..." required />
+          </div>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn-primary">Сохранить и подключить</button>
+          <button type="button" id="logoutBtn" class="btn-outline">Выйти из кабинета</button>
+        </div>
+        <div id="cfgMsg" class="msg"></div>
+      </form>
+      <p class="hint">Используются таблицы <code>lavrova_incomes</code> и <code>lavrova_expenses</code> в Supabase.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ОКНО ВВОДА PIN -->
+<div id="pinModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>Вход для руководителя</h3>
+    <label for="pinInput">Введите PIN-код</label>
+    <input type="password" id="pinInput" placeholder="PIN-код" />
+    <div id="pinMsg" class="msg err hidden">Неверный PIN-код</div>
+    <div class="row-actions">
+      <button id="pinCancel" class="btn-outline btn-sm">Отмена</button>
+      <button id="pinOk" class="btn-primary btn-sm">Войти</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ADMIN_PIN = 'xogan228';
+  const DEFAULT_URL = 'https://drsfjsijhcazqruhmuuk.supabase.co';
+  const DEFAULT_KEY = 'sb_publishable_WJsttbBEe_jNVmVFpxWB9Q_TNmrn14d';
+
+  let incomes = [];
+  let expenses = [];
+  let isAdmin = false;
+  let lastError = '';
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n || 0).toLocaleString('ru-RU') + ' ₽';
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+  function currentMonthStr() {
+    return new Date().toISOString().slice(0, 7);
+  }
+
+  function getCfg() {
+    const saved = JSON.parse(localStorage.getItem('lavrova_cfg') || '{}');
+    const rawUrl = (saved.url || DEFAULT_URL || '').trim().replace(/\/+$/, '');
+    const cleanUrl = rawUrl.replace(/\/rest\/v1$/i, '');
+    return {
+      url: cleanUrl,
+      key: (saved.key || DEFAULT_KEY || '').trim()
+    };
+  }
+
+  function setStatus(ok, text) {
+    const el = $('cloudStatus');
+    el.textContent = text;
+    el.className = 'status' + (ok ? ' ok' : '');
+  }
+
+  function showMsg(el, text, ok) {
+    el.textContent = text;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+
+  async function sbFetch(path, options = {}) {
+    const { url, key } = getCfg();
+    if (!url || !key) throw new Error('Не указаны URL или ключ Supabase');
+    const headers = {
+      'apikey': key,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation',
+      ...(options.headers || {})
+    };
+    if (key.startsWith('eyJ')) {
+      headers['Authorization'] = `Bearer ${key}`;
+    }
+    const res = await fetch(`${url}/rest/v1/${path}`, {
+      ...options,
+      headers
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(errText || `HTTP ${res.status}`);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : [];
+  }
+
+  async function loadAll() {
+    const { url, key } = getCfg();
+    if (!url || !key) {
+      lastError = 'Не указаны URL или ключ Supabase';
+      setStatus(false, 'Нужно указать URL в кабинете');
+      return false;
+    }
+    try {
+      const [inc, exp] = await Promise.all([
+        sbFetch('lavrova_incomes?select=*&order=date.desc,id.desc'),
+        sbFetch('lavrova_expenses?select=*&order=date.desc,id.desc')
+      ]);
+      incomes = inc;
+      expenses = exp;
+      lastError = '';
+      setStatus(true, 'Облако подключено · синхронизировано');
+      if (isAdmin) renderAdmin();
+      return true;
+    } catch (e) {
+      lastError = e.message || String(e);
+      setStatus(false, 'Ошибка подключения к облаку');
+      console.error(e);
+      return false;
+    }
+  }
+
+  function calcPayout(row) {
+    const rate = row.visit_type === 'Первичный' ? 0.4 : 0.5;
+    return Math.round(Number(row.amount || 0) * rate);
+  }
+
+  function renderAdmin() {
+    const m = $('filterMonth').value;
+    const fInc = m ? incomes.filter(r => (r.date || '').startsWith(m)) : incomes;
+    const fExp = m ? expenses.filter(r => (r.date || '').startsWith(m)) : expenses;
+
+    const totalRev = fInc.reduce((s, r) => s + Number(r.amount || 0), 0);
+    const totalPay = fInc.reduce((s, r) => s + calcPayout(r), 0);
+    const totalExp = fExp.reduce((s, r) => s + Number(r.amount || 0), 0);
+    const profit = totalRev - totalPay - totalExp;
+
+    $('kpiStats').innerHTML = `
+      <div class="stat"><div class="lbl">Выручка</div><div class="val">${fmt(totalRev)}</div></div>
+      <div class="stat"><div class="lbl">Выплаты мастерам</div><div class="val">${fmt(totalPay)}</div></div>
+      <div class="stat"><div class="lbl">Расходы студии</div><div class="val">${fmt(totalExp)}</div></div>
+      <div class="stat"><div class="lbl">Чистая прибыль</div><div class="val">${fmt(profit)}</div></div>
+    `;
+
+    const byMaster = {};
+    fInc.forEach(r => {
+      const name = r.master || '—';
+      if (!byMaster[name]) byMaster[name] = { count: 0, p1: 0, p2: 0, rev: 0, pay: 0 };
+      byMaster[name].count++;
+      if (r.visit_type === 'Первичный') byMaster[name].p1++; else byMaster[name].p2++;
+      byMaster[name].rev += Number(r.amount || 0);
+      byMaster[name].pay += calcPayout(r);
+    });
+    $('payoutBody').innerHTML = Object.entries(byMaster).map(([name, d]) => `
+      <tr>
+        <td><strong>${name}</strong></td>
+        <td>${d.count}</td>
+        <td>${d.p1}</td>
+        <td>${d.p2}</td>
+        <td>${fmt(d.rev)}</td>
+        <td><strong>${fmt(d.pay)}</strong></td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" style="color:var(--muted)">Нет записей за выбранный месяц</td></tr>';
+
+    $('incomesBody').innerHTML = fInc.map(r => `
+      <tr>
+        <td>${r.date || ''}</td>
+        <td>${r.master || ''}</td>
+        <td>${r.client || ''}</td>
+        <td>${r.visit_type || ''}</td>
+        <td>${r.service || ''}</td>
+        <td>${r.payment || ''}</td>
+        <td>${fmt(r.amount)}</td>
+        <td>${fmt(calcPayout(r))}</td>
+        <td><button class="btn-danger btn-sm" onclick="delIncome('${r.id}')">Удалить</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="9" style="color:var(--muted)">Записей пока нет</td></tr>';
+
+    $('expensesBody').innerHTML = fExp.map(r => `
+      <tr>
+        <td>${r.date || ''}</td>
+        <td>${r.category || ''}</td>
+        <td>${r.note || ''}</td>
+        <td>${fmt(r.amount)}</td>
+        <td><button class="btn-danger btn-sm" onclick="delExpense('${r.id}')">Удалить</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="5" style="color:var(--muted)">Расходов пока нет</td></tr>';
+
+    renderBars('chartExpenses', fExp, 'category');
+    renderBars('chartMasters', fInc, 'master');
+  }
+
+  function renderBars(elId, rows, keyField) {
+    const map = {};
+    rows.forEach(r => {
+      const k = r[keyField] || 'Другое';
+      map[k] = (map[k] || 0) + Number(r.amount || 0);
+    });
+    const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    const max = entries.length ? entries[0][1] : 1;
+    $(elId).innerHTML = entries.map(([label, val]) => `
+      <div class="bar-row">
+        <div class="bar-head"><span>${label}</span><strong>${fmt(val)}</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, (val / max) * 100)}%"></div></div>
+      </div>
+    `).join('') || '<p class="hint">Нет данных для графика.</p>';
+  }
+
+  window.delIncome = async (id) => {
+    if (!confirm('Удалить запись смены?')) return;
+    await sbFetch(`lavrova_incomes?id=eq.${id}`, { method: 'DELETE' });
+    loadAll();
+  };
+  window.delExpense = async (id) => {
+    if (!confirm('Удалить расход?')) return;
+    await sbFetch(`lavrova_expenses?id=eq.${id}`, { method: 'DELETE' });
+    loadAll();
+  };
+
+  $('shiftForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('shiftMsg');
+    try {
+      await sbFetch('lavrova_incomes', {
+        method: 'POST',
+        body: JSON.stringify({
+          date: $('sDate').value,
+          master: $('sMaster').value,
+          client: $('sClient').value.trim(),
+          visit_type: $('sType').value,
+          service: $('sService').value.trim(),
+          amount: Number($('sAmount').value),
+          payment: $('sPay').value,
+          note: $('sNote').value.trim()
+        })
+      });
+      showMsg(msg, 'Отчёт сохранён в облако!', true);
+      $('sClient').value = '';
+      $('sService').value = '';
+      $('sAmount').value = '';
+      $('sNote').value = '';
+      if (isAdmin) loadAll();
+    } catch (err) {
+      showMsg(msg, 'Не удалось отправить: ' + err.message, false);
+    }
+  });
+
+  $('expForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('expMsg');
+    try {
+      await sbFetch('lavrova_expenses', {
+        method: 'POST',
+        body: JSON.stringify({
+          date: $('eDate').value,
+          category: $('eCat').value,
+          amount: Number($('eAmount').value),
+          note: $('eNote').value.trim()
+        })
+      });
+      showMsg(msg, 'Расход добавлен!', true);
+      $('eAmount').value = '';
+      $('eNote').value = '';
+      loadAll();
+    } catch (err) {
+      showMsg(msg, 'Ошибка: ' + err.message, false);
+    }
+  });
+
+  $('cfgForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = $('cfgUrl').value.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+    const key = $('cfgKey').value.trim();
+    localStorage.setItem('lavrova_cfg', JSON.stringify({ url, key }));
+    const ok = await loadAll();
+    showMsg(
+      $('cfgMsg'),
+      ok ? 'Облако подключено и синхронизировано!' : 'Не удалось подключиться: ' + (lastError || 'Проверь URL и ключ.'),
+      ok
+    );
+  });
+
+  $('adminBtn').addEventListener('click', () => {
+    if (isAdmin) {
+      isAdmin = false;
+      $('adminView').classList.add('hidden');
+      $('adminBtn').textContent = 'Вход для руководителя';
+      return;
+    }
+    $('pinMsg').classList.add('hidden');
+    $('pinInput').value = '';
+    $('pinModal').classList.remove('hidden');
+    $('pinInput').focus();
+  });
+
+  $('pinCancel').addEventListener('click', () => $('pinModal').classList.add('hidden'));
+  $('pinOk').addEventListener('click', () => {
+    if ($('pinInput').value === ADMIN_PIN) {
+      isAdmin = true;
+      $('pinModal').classList.add('hidden');
+      $('adminView').classList.remove('hidden');
+      $('adminBtn').textContent = 'Скрыть кабинет';
+      loadAll();
+      renderAdmin();
+    } else {
+      $('pinMsg').classList.remove('hidden');
+    }
+  });
+  $('pinInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('pinOk').click();
+  });
+
+  $('logoutBtn').addEventListener('click', () => {
+    isAdmin = false;
+    $('adminView').classList.add('hidden');
+    $('adminBtn').textContent = 'Вход для руководителя';
+  });
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.tab;
+      ['summary', 'incomes', 'expenses', 'charts', 'cloud'].forEach(id => {
+        $('tab-' + id).classList.toggle('hidden', id !== target);
+      });
+    });
+  });
+
+  $('filterMonth').addEventListener('change', renderAdmin);
+  $('refreshBtn').addEventListener('click', loadAll);
+
+  $('sDate').value = todayStr();
+  $('eDate').value = todayStr();
+  $('filterMonth').value = currentMonthStr();
+  const cfg = getCfg();
+  $('cfgUrl').value = cfg.url;
+  $('cfgKey').value = cfg.key;
+  loadAll();
+</script>
+</body>
+</html>
